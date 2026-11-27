@@ -44,7 +44,8 @@ export function radarTools(api: () => ExtensionApi | null, tunnel: Tunnel): Exte
   ): Promise<string> {
     try {
       const answer = await callRadarTool(tunnel, config, name, args, signal);
-      await checkDrift(given, config);
+      // In the background: the answer never waits for the drift read.
+      void checkDrift(given, config).catch(() => undefined);
       return answer;
     } catch (error) {
       return `Radar could not be read: ${error instanceof Error ? error.message : String(error)}`;

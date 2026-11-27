@@ -7,6 +7,13 @@ afterEach(restoreFetch);
 
 const snapshot = loadSnapshot();
 
+/** Lets the background drift read run. */
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+
+async function until(done: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 100 && !done(); tries++) await settle();
+}
+
 /** A fake Radar that answers every tools/call with `text`, and the tools/list the snapshot holds. */
 const radar = (text = "all quiet", as: "json" | "sse" = "sse") => [
   {
@@ -132,7 +139,7 @@ describe("a tool call", () => {
     await h.call("radar_list_resources", { kind: "pods" });
     for (const call of h.calls) {
       expect(call.method).toBe("POST");
-      expect(call.path === "/mcp-readonly" || call.path === "/mcp-readonly?").toBe(true);
+      expect(call.path === "/mcp-readonly").toBe(true);
     }
   });
 
@@ -152,7 +159,9 @@ describe("a tool call", () => {
     ]);
     expect(h.logs).not.toContain("snapshot-drift");
     await h.call("radar_issues", {});
+    await until(() => h.logs.includes("snapshot-drift"));
     await h.call("radar_issues", {});
+    await settle();
     expect(h.logs.filter((each) => each === "snapshot-drift")).toHaveLength(1);
     const lists = h.calls.filter((call) => call.body.includes('"tools/list"'));
     expect(lists).toHaveLength(1);
@@ -161,7 +170,28 @@ describe("a tool call", () => {
   test("a matching list logs nothing", async () => {
     const h = harness(radar());
     await h.call("radar_issues", {});
+    await until(() => h.calls.some((call) => call.body.includes('"tools/list"')));
+    await settle();
     expect(h.logs).not.toContain("snapshot-drift");
+  });
+
+  test("the answer does not wait for the drift read", async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const h = harness([
+      {
+        path: /^\/mcp-readonly$/,
+        answer: async (call) => {
+          if ((JSON.parse(call.body) as { method: string }).method === "tools/list") await gate;
+          return rpcAnswer(call, textResult("quick"));
+        },
+      },
+    ]);
+    expect(await h.call("radar_issues", {})).toBe("quick");
+    release();
+    await settle();
   });
 
   test("says so when the Radar settings are wrong, before anything is sent", async () => {
@@ -241,7 +271,7 @@ describe("what comes back", () => {
 
   test("an answer over 40 kB is cut and says so", async () => {
     const h = harness(radar("x".repeat(MAX_RESULT + 123)));
-    const answer = await h.call("radar_get_pod_logs", { namespace: "radar", pod: "p" });
+    const answer = await h.call("radar_get_pod_logs", { namespace: "radar", name: "p" });
     expect(answer.startsWith("x".repeat(MAX_RESULT))).toBe(true);
     expect(answer).toContain("123 more characters cut");
     expect(answer.length).toBeLessThan(MAX_RESULT + 200);

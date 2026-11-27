@@ -2,7 +2,7 @@
 
 Use the `radar_*` tools to look at the k3s cluster on hzdocker5. They are Radar's own read-only MCP tools (Radar v1.21.5, `/mcp-readonly`), reached over an ssh tunnel with the reader's own key. They only read: nothing here can change, restart, scale, exec into or delete anything, and none of them asks the reader first. Use them instead of ssh or kubectl for questions about the cluster.
 
-Each tool is Radar's tool of the same name with a `radar_` prefix (`radar_issues`, `radar_diagnose`, `radar_get_pod_logs`, `radar_list_resources`, …) and carries Radar's own description and arguments. Where Radar's text names another tool without the prefix, it means the `radar_` one.
+Each tool is Radar's tool of the same name with a `radar_` prefix (`radar_issues`, `radar_diagnose`, `radar_get_pod_logs`, `radar_list_resources`, …) and carries Radar's own description and arguments. Where Radar's text names another tool without the prefix, it means the `radar_` one. Radar's text also names write tools (`manage_workload`, `manage_helm`, `apply_resource`, `patch_resource`, `manage_node`, …); they do not exist here, so do not look for them.
 
 Where to start:
 

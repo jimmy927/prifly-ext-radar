@@ -80,7 +80,8 @@ if (url !== undefined) {
 const drift = driftOf(live.tools);
 const same =
   drift.added.length + drift.removed.length + drift.changed.length === 0 &&
-  live.instructions === loadSnapshot().instructions;
+  live.instructions === loadSnapshot().instructions &&
+  live.radarVersion === loadSnapshot().radarVersion;
 console.log(`${live.tools.length} tools, Radar ${live.radarVersion}`);
 console.log(same ? "Same as the checked-in snapshot." : `Differs: ${JSON.stringify(drift)}`);
 if (args.includes("--check")) process.exit(same ? 0 : 1);
