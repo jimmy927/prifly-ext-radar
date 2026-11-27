@@ -1,0 +1,9 @@
+[
+  { "name": "radar", "status": "Active" },
+  { "name": "cert-manager", "status": "Active" },
+  { "name": "hzdocker5-index", "status": "Active" },
+  { "name": "default", "status": "Active" },
+  { "name": "kube-node-lease", "status": "Active" },
+  { "name": "kube-public", "status": "Active" },
+  { "name": "kube-system", "status": "Active" }
+]

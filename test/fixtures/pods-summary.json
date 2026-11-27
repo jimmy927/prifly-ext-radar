@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "metadata": {
+        "name": "radar-6f7df89944-7c2kd",
+        "namespace": "radar",
+        "uid": "85f989b0-73d9-4d45-9a99-9f204427f439",
+        "generation": 1,
+        "creationTimestamp": "2026-11-26T23:01:55Z",
+        "labels": {
+          "app.kubernetes.io/instance": "radar",
+          "app.kubernetes.io/name": "radar",
+          "pod-template-hash": "6f7df89944"
+        },
+        "annotations": {
+          "checksum/operator-settings": "53d0bd0d7dcc4f7d177829026f9f473fd8a5b5cd328c483a883de9a70ba33f1f",
+          "checksum/rbac": "52277e82ffdc68930cb09f466f196e585eb85f11dd8ec1d3ec26c45f33a824dc"
+        },
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "name": "radar-6f7df89944",
+            "uid": "675fdcc7-4e26-4e01-a1f7-570b3bee4983",
+            "controller": true,
+            "blockOwnerDeletion": true
+          }
+        ]
+      },
+      "spec": {
+        "nodeName": "hzdocker5",
+        "containers": [
+          {
+            "name": "radar",
+            "resources": {
+              "limits": { "cpu": "2", "memory": "1Gi" },
+              "requests": { "cpu": "200m", "memory": "256Mi" }
+            }
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.42.0.25",
+        "podIPs": [{ "ip": "10.42.0.25" }],
+        "conditions": [
+          { "type": "PodReadyToStartContainers", "status": "True" },
+          { "type": "Initialized", "status": "True" },
+          { "type": "Ready", "status": "True" },
+          { "type": "ContainersReady", "status": "True" },
+          { "type": "PodScheduled", "status": "True" }
+        ],
+        "containerStatuses": [
+          {
+            "name": "radar",
+            "state": { "running": { "startedAt": "2026-11-26T23:02:00Z" } },
+            "ready": true,
+            "restartCount": 0
+          }
+        ]
+      }
+    },
+    {
+      "metadata": {
+        "name": "auth-redirect-66cddfd9d9-m75jz",
+        "namespace": "radar",
+        "uid": "c0fe065e-2573-401a-8065-c6489829f986",
+        "generation": 1,
+        "creationTimestamp": "2026-11-26T23:01:55Z",
+        "labels": { "app": "auth-redirect", "pod-template-hash": "66cddfd9d9" },
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "name": "auth-redirect-66cddfd9d9",
+            "uid": "c4a77981-1c1b-4f1b-8742-aa048bae5338",
+            "controller": true,
+            "blockOwnerDeletion": true
+          }
+        ]
+      },
+      "spec": {
+        "nodeName": "hzdocker5",
+        "containers": [
+          {
+            "name": "nginx",
+            "resources": {
+              "limits": { "cpu": "100m", "memory": "32Mi" },
+              "requests": { "cpu": "10m", "memory": "8Mi" }
+            }
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.42.0.24",
+        "podIPs": [{ "ip": "10.42.0.24" }],
+        "conditions": [
+          { "type": "PodReadyToStartContainers", "status": "True" },
+          { "type": "Initialized", "status": "True" },
+          { "type": "Ready", "status": "True" },
+          { "type": "ContainersReady", "status": "True" },
+          { "type": "PodScheduled", "status": "True" }
+        ],
+        "containerStatuses": [
+          {
+            "name": "nginx",
+            "state": { "running": { "startedAt": "2026-11-26T23:01:56Z" } },
+            "ready": true,
+            "restartCount": 0
+          }
+        ]
+      }
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "scope": { "type": "namespaces", "namespaces": { "count": 1, "names": ["radar"] } },
+    "read": { "type": "namespaces", "namespaces": { "count": 1, "names": ["radar"] } },
+    "gaps": []
+  },
+  "kind": "pods",
+  "columns": null,
+  "cells": null
+}
