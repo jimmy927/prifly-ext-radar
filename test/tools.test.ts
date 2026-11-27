@@ -378,3 +378,39 @@ describe("closing", () => {
     expect(h.fake.procs[0]?.killed).toBe(true);
   });
 });
+
+describe("radar_api and resources", () => {
+  test("never returns raw resources, whose env values radar_resources hides", async () => {
+    const pod = {
+      kind: "Pod",
+      spec: { containers: [{ env: [{ name: "TOKEN", value: "s3cret-value" }] }] },
+    };
+    const h = harness([
+      { path: /^\/api\/health$/, answer: () => json({}) },
+      { path: /^\/api\/resources/, answer: () => json({ resource: pod, items: [pod] }) },
+    ]);
+    for (const path of ["/api/resources/pods/radar/p", "/api/resources/deployments"]) {
+      const text = await h.call("radar_api", { path });
+      expect(text).toStartWith("Refused:");
+      expect(text).not.toContain("s3cret-value");
+    }
+    expect(h.calls).toHaveLength(0);
+    const own = await h.call("radar_resources", { kind: "pods", namespace: "radar", name: "p" });
+    expect(own).toContain('"name": "TOKEN"');
+    expect(own).not.toContain("s3cret-value");
+  });
+});
+
+describe("closing during an open", () => {
+  test("a stop while ssh is still coming up kills that ssh", async () => {
+    const h = harness([{ path: /^\/api\/health$/, answer: () => json({}) }]);
+    h.fake.probeAnswer = () => {
+      h.stop();
+      return true;
+    };
+    expect(await h.call("radar_api", { path: "/api/namespaces" })).toBe(
+      "The Radar extension is stopped.",
+    );
+    expect(h.fake.procs[0]?.killed).toBe(true);
+  });
+});

@@ -18,7 +18,7 @@ from the `radar_*` tools.
 | `radar_resources` | `GET /api/resources/{kind}`: one line per object (name, namespace, status, age), 100 lines by default; or with `name` one object in full (`/api/resources/{kind}/{namespace}/{name}`) |
 | `radar_timeline`  | `GET /api/changes`: recent object changes and Kubernetes events, newest first. `since` (`30m`, `2h`, `1d`, an ISO time), `limit`, `namespace`, `kind`, `name`, `onlyProblems`         |
 | `radar_logs`      | `GET /api/pods/{namespace}/{name}/logs`: the last lines of each container (or `container`), `tailLines`, `sinceSeconds`, `previous`. Never the `/logs/stream` variant                 |
-| `radar_api`       | A raw GET of a path on the allow-list (`paths.ts`). `POST` and every other method are refused                                                                                         |
+| `radar_api`       | A raw GET of a path on the allow-list (`paths.ts`); `/api/resources/...` is refused (use `radar_resources`). Other methods are refused                                                                                       |
 
 What is never reachable, by any tool: exec, pod files and file download, port-forward,
 debug and debug-access, environment (and its reveal), kubeconfig, websocket and stream

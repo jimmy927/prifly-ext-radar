@@ -225,6 +225,16 @@ export class Tunnel {
     return { failure: last };
   }
 
+  /** Keep a tunnel that answered; one that answered after `close()` is killed instead. */
+  private adopt(open: Open): { port: number } | { failure: string; retry: boolean } {
+    if (this.stopped) {
+      open.proc.kill();
+      return { failure: "The Radar extension is stopped.", retry: false };
+    }
+    this.open = open;
+    return { port: open.port };
+  }
+
   private async tryOpen(
     config: Config,
     key: string,
@@ -252,8 +262,7 @@ export class Tunnel {
       if (await deps.probe(local, config)) {
         // The process may have died while the probe ran; then the port answers nothing.
         if (state.exitCode !== null) continue;
-        this.open = { proc, port: local, key };
-        return { port: local };
+        return this.adopt({ proc, port: local, key });
       }
       if (deps.now() >= deadline) {
         proc.kill();

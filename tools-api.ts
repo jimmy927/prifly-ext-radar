@@ -34,6 +34,10 @@ async function runApi(ready: Ready, args: Record<string, unknown>): Promise<stri
     query.size === 0 ? given : `${given}${given.includes("?") ? "&" : "?"}${query.toString()}`;
   const checked = checkApiPath(joined);
   if ("refusal" in checked) return checked.refusal;
+  // Raw resources carry container env values and managed fields; radar_resources hides them.
+  if (checked.path.startsWith("/api/resources/")) {
+    return "Refused: read resources with radar_resources, which hides env values and managed fields.";
+  }
   const reply = await radarGet(ready.tunnel, ready.config, checked.path, ready.signal);
   if ("failure" in reply) return reply.failure;
   return reply.text.length <= MAX_RAW

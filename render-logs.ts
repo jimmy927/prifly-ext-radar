@@ -26,7 +26,6 @@ export function renderLogs(json: unknown): string {
   const sections: string[] = [];
   for (const name of names) {
     const raw = str(logs[name]).replace(/\s+$/, "");
-    const lines = raw === "" ? [] : raw.split("\n");
     // The newest lines matter most: when the text does not fit, keep its end.
     const fits = raw.length <= budget ? raw : raw.slice(raw.length - Math.max(0, budget));
     const cut =
@@ -34,11 +33,12 @@ export function renderLogs(json: unknown): string {
         ? `(older output cut: showing the last ${fits.length} of ${raw.length} characters)\n`
         : "";
     budget = Math.max(0, budget - fits.length);
+    const shown = fits === "" ? 0 : fits.split("\n").length;
     const fence = fenceFor(fits);
     sections.push(
-      lines.length === 0
+      raw === ""
         ? `### container ${name}: no output`
-        : `### container ${name} (${lines.length} lines)\n${cut}${fence}\n${fits}\n${fence}`,
+        : `### container ${name} (${shown} lines${cut === "" ? "" : " shown"})\n${cut}${fence}\n${fits}\n${fence}`,
     );
   }
   const all = list(response["containers"]).map(str);

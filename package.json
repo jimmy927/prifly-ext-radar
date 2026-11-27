@@ -6,8 +6,8 @@
   "description": "A prifly extension: read the k3s cluster on hzdocker5 through Radar — issues, resources, recent changes and pod logs, all read-only.",
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
-    "check": "biome check ."
+    "typecheck": "bun --bun x tsc --noEmit",
+    "check": "bun --bun x biome check ."
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
