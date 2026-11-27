@@ -1,8 +1,0 @@
-{
-  "podName": "radar-6f7df89944-7c2kd",
-  "namespace": "radar",
-  "containers": ["radar"],
-  "logs": {
-    "radar": "2026-11-27T01:26:00.500327044+01:00 2026/11/27 00:26:00 [auth] Using cached permissions for prifly-radar@hzdocker5: allowed=true\n2026-11-27T01:26:00.510593313+01:00 2026/11/27 00:26:00 \"GET http://localhost:19280/api/changes HTTP/1.1\" from 127.0.0.1:58388 - 200 84912B in 10.276329ms\n2026-11-27T01:26:00.747732737+01:00 2026/11/27 00:26:00 \"GET http://10.42.0.25:9280/api/health HTTP/1.1\" from 10.42.0.1:44300 - 200 626B in 333.934µs\n2026-11-27T01:26:10.748361017+01:00 2026/11/27 00:26:10 \"GET http://10.42.0.25:9280/api/health HTTP/1.1\" from 10.42.0.1:47658 - 200 626B in 395.765µs\n2026-11-27T01:26:12.966712312+01:00 2026/11/27 00:26:12 [auth] Using cached permissions for prifly-radar@hzdocker5: allowed=true\n"
-  }
-}

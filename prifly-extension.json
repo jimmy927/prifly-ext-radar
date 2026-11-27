@@ -1,7 +1,7 @@
 {
   "id": "radar",
   "name": "Radar",
-  "description": "Read the k3s cluster on hzdocker5 through Radar from any session: what is wrong (issues), resources by kind, recent changes and events, and pod logs. Read-only: nothing here changes the cluster, and every tool runs at once.",
+  "description": "Read the k3s cluster on hzdocker5 through Radar's own read-only MCP tools from any session: issues, diagnose, dashboard, resources, search, changes and events, pod logs, topology, Helm, Prometheus. Read-only: nothing here changes the cluster, and every tool runs at once.",
   "version": "0.1.0",
   "main": "index.ts",
   "prompt": "prompt.md",

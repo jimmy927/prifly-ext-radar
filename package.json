@@ -3,7 +3,7 @@
   "private": true,
   "license": "FSL-1.1-ALv2",
   "type": "module",
-  "description": "A prifly extension: read the k3s cluster on hzdocker5 through Radar — issues, resources, recent changes and pod logs, all read-only.",
+  "description": "A prifly extension: read the k3s cluster on hzdocker5 through Radar's read-only MCP tools (a thin proxy to /mcp-readonly over an ssh tunnel).",
   "scripts": {
     "test": "bun test",
     "typecheck": "bun --bun x tsc --noEmit",

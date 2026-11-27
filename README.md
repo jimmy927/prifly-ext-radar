@@ -1,31 +1,46 @@
 # prifly-ext-radar
 
 A prifly extension: read the k3s cluster on hzdocker5 through
-[Radar](https://github.com/skyhook-io/radar) (v1.21.5, a Kubernetes web UI with a REST
-API) from any session. You ask "what's wrong on hzdocker5's cluster?" and the session answers
-from the `radar_*` tools.
+[Radar](https://github.com/skyhook-io/radar) (v1.21.5, a Kubernetes web UI) from any session.
+You ask "what's wrong on hzdocker5's cluster?" and the session answers from Radar's own read
+tools, exposed as `radar_*` tools.
 
-- **Read-only.** There is no tool that writes, and the extension can only send `GET`. Every
-  tool runs at once; none shows a confirm card.
+- **A thin proxy.** Radar has a built-in MCP server; its read-only endpoint `/mcp-readonly`
+  offers the read tools (secret-redacted logs, diagnose, dashboard, search, topology, Helm,
+  Prometheus, ...). Each is registered here under `radar_<name>` with Radar's own description and
+  input schema, and a call is a JSON-RPC `tools/call` to that endpoint. Nothing is rendered here.
+- **Read-only.** The extension only ever POSTs to `/mcp-readonly` (never `/mcp`), and only for a
+  tool name in the checked-in snapshot. No write tool, no `exec_pod`, no `curl_service` is on the
+  list. Every tool runs at once; none shows a confirm card.
 - No launcher, board, chip or panel. The session instructions it adds to every session are
   `prompt.md`.
 
 ## Tools
 
-| Tool              | What it does                                                                                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `radar_issues`    | `GET /api/issues` as Markdown, the worst first, with Radar's cause and next step; "No issues" when empty. Optional `namespace`, `kind`, `severity`, `limit`                           |
-| `radar_resources` | `GET /api/resources/{kind}`: one line per object (name, namespace, status, age), 100 lines by default; or with `name` one object in full (`/api/resources/{kind}/{namespace}/{name}`) |
-| `radar_timeline`  | `GET /api/changes`: recent object changes and Kubernetes events, newest first. `since` (`30m`, `2h`, `1d`, an ISO time), `limit`, `namespace`, `kind`, `name`, `onlyProblems`         |
-| `radar_logs`      | `GET /api/pods/{namespace}/{name}/logs`: the last lines of each container (or `container`), `tailLines`, `sinceSeconds`, `previous`. Never the `/logs/stream` variant                 |
-| `radar_api`       | A raw GET of a path on the allow-list (`paths.ts`); `/api/resources/...` is refused (use `radar_resources`). Other methods are refused                                                                                       |
+The list is `radar-tools.json`, a snapshot of Radar's `/mcp-readonly` `tools/list` and server
+instructions, so prifly shows the tools without opening an ssh tunnel. Radar's name `issues`
+becomes `radar_issues`; `get_pod_logs` becomes `radar_get_pod_logs`. The answer is the text
+content of Radar's result, cut at 40 000 characters (the cut is said). A result Radar marks as an
+error comes back as one sentence plus Radar's message; HTTP failures (401, 404, 5xx) and
+JSON-RPC errors each come back as one sentence.
 
-What is never reachable, by any tool: exec, pod files and file download, port-forward,
-debug and debug-access, environment (and its reveal), kubeconfig, websocket and stream
-paths, Secrets (any kind spelled `secret`, `secrets`, `sealedsecrets`), and every route that
-writes. `paths.ts` is the one list; `radar-http.ts` checks it before every request, so a
-tool cannot bypass it. Resource output hides container `env` values, managed fields and
-`last-applied-configuration`.
+Radar's protocol here is stateless Streamable HTTP: no `initialize` handshake and no session id
+are needed for `tools/list` and `tools/call`. Requests send
+`Accept: application/json, text/event-stream` and `MCP-Protocol-Version: 2025-06-18`; a reply may
+be one JSON body or a `text/event-stream` and both are read.
+
+### Keeping the snapshot current
+
+```
+bun scripts/make-snapshot.ts --radar-version v1.21.5   # over the real tunnel, writes radar-tools.json
+bun scripts/make-snapshot.ts --check                   # what differs from the checked-in file
+bun scripts/make-snapshot.ts --url http://127.0.0.1:19280 --radar-version v1.21.5   # a local Radar
+```
+
+After the first answer of each activation the extension also reads Radar's live `tools/list`
+once and logs `snapshot-drift` (names added, removed, changed) when it is not the snapshot. A
+new Radar tool does not appear until the snapshot is regenerated and reviewed, which is the point
+of the allow-list.
 
 ## How it reaches Radar
 
@@ -41,10 +56,12 @@ ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -L 127.0.0.1:<local>:127.0.0.1:
 `kubectl port-forward` bypasses Radar's NetworkPolicy, which is intended. Both ends are bound
 to 127.0.0.1; the local port is a free one, the remote one a random one (tried again once if it
 is taken). Each request sends `X-Auth-Request-Email` and `X-Forwarded-Groups`; without them
-Radar answers 401.
+Radar answers 401. `/mcp-readonly` must be switched on in Radar (`mcp.enabled` and
+`--mcp-read-only`); until then it answers 404 and the tools say so.
 
-- The tunnel opens on the first tool call, waits until `/api/health` answers, and is reused.
-  It closes after the idle minutes in the settings (5 by default) and when the extension stops.
+- The tunnel opens on the first tool call, waits until `GET /api/health` answers (the only GET
+  the extension sends), and is reused. It closes after the idle minutes in the settings (5 by
+  default) and when the extension stops.
 - When ssh fails (key refused, host down, unknown host key, WSL distro missing) the tool's
   answer is one sentence saying so.
 - **Where ssh runs.** The reader's key lives in WSL (`~/.ssh`), not in the Windows profile. When
@@ -70,29 +87,27 @@ before they reach a header.
 
 ```
 bun install --frozen-lockfile
-bun test                  # renderers (real Radar JSON in test/fixtures), the path list, the tunnel with ssh faked
+bun test                  # JSON-RPC framing, the allow-list, errors, truncation, the snapshot, the tunnel with ssh faked
 bun --bun x biome check .
 bun --bun x tsc --noEmit
 bun test/e2e.ts           # real cluster, real ssh, read-only: prints each tool's answer
 ```
 
-The issues fixture (`test/fixtures/issues-sample.json`) is written by hand from Radar's
-`Issue` type, because the cluster has no issues to capture; the others are real answers.
-
 ## What is where
 
-| File                                  | What it is                                                                    |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `prifly-extension.json`               | The manifest: settings and the `prompt`                                       |
-| `prompt.md`                           | The session instructions                                                      |
-| `index.ts`                            | What prifly imports: `activate(api)` registers the tools, stop closes the ssh |
-| `tools.ts`, `tools-*.ts`              | The tools; `tools-common.ts` is what each does first                          |
-| `paths.ts`                            | The allow-list of readable paths                                              |
-| `radar-http.ts`                       | The only place that sends a request to Radar (GET only)                       |
-| `tunnel.ts`, `real-deps.ts`           | The ssh tunnel's lifecycle, and the real process, port and clock behind it    |
-| `config.ts`                           | The settings, checked                                                         |
-| `render-*.ts`, `render.ts`, `text.ts` | Radar's JSON as text                                                          |
-| `test/`                               | Tests against a fake `api`, a fake ssh and a fake Radar                       |
+| File                        | What it is                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `prifly-extension.json`     | The manifest: settings and the `prompt`                                       |
+| `prompt.md`                 | The session instructions                                                      |
+| `index.ts`                  | What prifly imports: `activate(api)` registers the tools, stop closes the ssh |
+| `tools.ts`                  | One `radar_*` tool per snapshot tool; the once-per-activation drift check     |
+| `snapshot.ts`               | Loads `radar-tools.json`; the allow-list; the drift comparison                |
+| `radar-tools.json`          | Snapshot of Radar's read-only `tools/list` and server instructions            |
+| `radar-http.ts`             | The only place that sends a request to Radar's MCP endpoint (POST only)       |
+| `scripts/make-snapshot.ts`  | Regenerates (or checks) the snapshot from a live Radar                        |
+| `tunnel.ts`, `real-deps.ts` | The ssh tunnel's lifecycle, and the real process, port and clock behind it    |
+| `config.ts`                 | The settings, checked                                                         |
+| `test/`                     | Tests against a fake `api`, a fake ssh and a fake Radar                       |
 
 Import prifly's types with `import type`: they are erased, so the host never needs the package to
 run the extension.
